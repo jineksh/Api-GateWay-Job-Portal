@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { createProxyMiddleware } = require("http-proxy-middleware");
+const {rateLimit} = require("express-rate-limit");
 
 const app = express();
 const PORT = process.env.PORT || 5005;
@@ -11,6 +12,13 @@ app.use(cors({
     origin: 'http://localhost:3000',
     credentials: true,
 }));
+
+const limiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	limit: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes).
+	standardHeaders: 'draft-8', // draft-6: `RateLimit-*` headers; draft-7 & draft-8: combined `RateLimit` header
+	legacyHeaders: false, // Disable the `X-RateLimit-*` headers.
+});
 
 
 
@@ -27,7 +35,9 @@ const commonOptions = {
     }
 };
 
-/* ---------- PROXIES (Body Parser se pehle) ---------- */
+/* ---------- PROXIES  ---------- */
+
+app.use(limiter);
 
 app.use("/auth-service", createProxyMiddleware({
     ...commonOptions,
@@ -53,5 +63,5 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.listen(PORT, () => {
-    console.log(`✅ API Gateway stable on port ${PORT}`);
+    console.log(`API Gateway stable on port ${PORT}`);
 });
